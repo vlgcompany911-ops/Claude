@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LearnEase - Admin Control Panel</title>
+<style>
+    :root {
+        --bg-dark: #000000;
+        --bg-dash: #0a0a0a;
+        --surface: #141414;
+        --surface-2: #1b1b1b;
+        --accent: #d4ff00;
+        --accent-dim: rgba(212, 255, 0, 0.12);
+        --text-main: #ffffff;
+        --text-muted: #888888;
+        --text-faint: #555555;
+        --border: #222222;
+        --danger: #ff5c5c;
+        --danger-dim: rgba(255, 92, 92, 0.12);
+        --warn: #ffb84d;
+        --warn-dim: rgba(255, 184, 77, 0.12);
+        --ok: #6bffb0;
+        --ok-dim: rgba(107, 255, 176, 0.12);
+        --mono: 'JetBrains Mono', 'Courier New', monospace;
+        --sidebar-w: 240px;
+    }
+
+    * { box-sizing: border-box; }
+    body, html { margin: 0; padding: 0; height: 100%; font-family: 'Inter', -apple-system, sans-serif; background: var(--bg-dash); color: var(--text-main); }
+
+    /* ---------- Layout ---------- */
+    .admin-shell { display: flex; min-height: 100vh; }
+
+    .sidebar {
+        width: var(--sidebar-w);
+        flex-shrink: 0;
+        background: var(--bg-dark);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        top: 0; bottom: 0; left: 0;
+        z-index: 100;
+        transition: transform 0.25s ease;
+    }
+    .side-logo { padding: 24px 22px 20px 22px; font-size: 1.15rem; font-weight: 900; letter-spacing: 1.5px; border-bottom: 1px solid var(--border); }
+    .tag-admin { display: block; font-size: 0.65rem; letter-spacing: 2px; color: var(--accent); font-weight: 700; margin-top: 4px; }
+
+    .side-nav { flex-grow: 1; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+        display: flex; align-items: center; gap: 12px;
+        background: none; border: none; color: var(--text-muted);
+        font-size: 0.9rem; font-weight: 600; text-align: left;
+        padding: 12px 14px; border-radius: 10px; cursor: pointer;
+        transition: 0.15s ease; width: 100%; font-family: inherit;
+    }
+    .nav-item:hover { background: var(--surface); color: var(--text-main); }
+    .nav-item.active { background: var(--accent-dim); color: var(--accent); }
+    .nav-icon { font-size: 1.05rem; width: 20px; text-align: center; }
+    .nav-badge { margin-left: auto; background: var(--danger); color: #000; font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 20px; }
+
+    .side-footer { padding: 16px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .admin-mini-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #000; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; flex-shrink: 0; }
+    .side-admin-name { font-size: 0.85rem; font-weight: 700; }
+    .side-admin-role { font-size: 0.7rem; color: var(--text-muted); }
+
+    .main-col { flex-grow: 1; margin-left: var(--sidebar-w); min-width: 0; }
+
+    .topbar {
+        display: flex; align-items: center; gap: 16px;
+        padding: 14px 28px; border-bottom: 1px solid var(--border);
+        background: var(--bg-dark); position: sticky; top: 0; z-index: 50;
+    }
+    .hamburger { display: none; background: none; border: 1px solid var(--border); color: var(--text-main); border-radius: 8px; width: 38px; height: 38px; font-size: 1.1rem; cursor: pointer; flex-shrink: 0; }
+    .topbar-search { flex-grow: 1; max-width: 420px; }
+    .topbar-search input {
+        width: 100%; background: var(--surface); border: 1px solid var(--border);
+        color: var(--text-main); padding: 10px 14px; border-radius: 10px;
+        outline: none; font-size: 0.85rem; font-family: inherit;
+    }
+    .topbar-search input:focus { border-color: var(--accent); }
+    .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+    .status-chip { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot-warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .dot-bad { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+    .view-live-link { color: var(--text-muted); text-decoration: none; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+    .view-live-link:hover { color: var(--accent); }
+
+    .content { padding: 28px; max-width: 1180px; }
+    .view { display: none; animation: fadeIn 0.2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .view-header { margin-bottom: 22px; }
+    .view-title { font-size: 1.5rem; font-weight: 800; margin: 0 0 6px 0; }
+    .view-subtitle { color: var(--text-muted); font-size: 0.9rem; margin: 0; }
+
+    /* ---------- Overview stats ---------- */
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 26px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+    .stat-label { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; margin-bottom: 10px; }
+    .stat-value { font-family: var(--mono); font-size: 1.9rem; font-weight: 700; color: var(--text-main); }
+    .stat-delta { font-size: 0.75rem; margin-top: 6px; font-weight: 600; }
+    .stat-delta.up { color: var(--ok); }
+    .stat-delta.down { color: var(--danger); }
+
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 20px; }
+    .panel-title { font-size: 1rem; font-weight: 700; margin: 0 0 18px 0; display: flex; align-items: center; justify-content: space-between; }
+
+    /* Activity bar chart (signature element) */
+    .bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 140px; padding-top: 10px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 8px; }
+    .bar-fill { width: 60%; background: linear-gradient(180deg, var(--accent), #8bb000); border-radius: 6px 6px 2px 2px; transition: height 0.6s cubic-bezier(.2,.8,.2,1); }
+    .bar-label { font-size: 0.7rem; color: var(--text-faint); font-family: var(--mono); }
+
+    /* ---------- Tables ---------- */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { text-align: left; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.6px; padding: 0 14px 12px 14px; font-weight: 700; }
+    td { padding: 14px; border-top: 1px solid var(--border); vertical-align: middle; }
+    tr.row-hidden { display: none; }
+    .cell-name { font-weight: 600; }
+    .cell-sub { color: var(--text-muted); font-size: 0.78rem; }
+    .mono-cell { font-family: var(--mono); color: var(--text-muted); font-size: 0.8rem; }
+
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
+    .pill-ok { background: var(--ok-dim); color: var(--ok); }
+    .pill-warn { background: var(--warn-dim); color: var(--warn); }
+    .pill-bad { background: var(--danger-dim); color: var(--danger); }
+    .pill-muted { background: var(--surface-2); color: var(--text-muted); }
+
+    .row-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .btn { border: none; border-radius: 8px; padding: 8px 14px; font-size: 0.78rem; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; transition: 0.15s; }
+    .btn-primary { background: var(--accent); color: #000; }
+    .btn-primary:hover { filter: brightness(1.1); }
+    .btn-ghost { background: var(--surface-2); color: var(--text-main); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--text-muted); }
+    .btn-danger { background: var(--danger-dim); color: var(--danger); }
+    .btn-danger:hover { background: var(--danger); color: #000; }
+    .btn-sm { padding: 6px 11px; font-size: 0.72rem; }
+
+    .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .toolbar-search { flex-grow: 1; max-width: 320px; }
+    .toolbar-search input { width: 100%; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-main); padding: 9px 13px; border-radius: 8px; outline: none; font-size: 0.82rem; font-family: inherit; }
+    .toolbar-search input:focus { border-color: var(--accent); }
+    .filter-chip { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .filter-chip.active { border-color: var(--accent); color: var(--accent); }
+
+    .empty-row td { text-align: center; color: var(--text-muted); padding: 30px; font-size: 0.85rem; }
+
+    /* ---------- Materials grid ---------- */
+    .material-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .material-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .material-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+    .material-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-dim); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+    .material-name { font-weight: 700; font-size: 0.92rem; margin: 4px 0 4px 0; }
+    .material-meta { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 14px; }
+    .material-actions { display: flex; gap: 8px; }
+
+    /* ---------- Control view (toggles) ---------- */
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-top: 1px solid var(--border); }
+    .toggle-row:first-child { border-top: none; }
+    .toggle-info-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
+    .toggle-info-desc { font-size: 0.78rem; color: var(--text-muted); max-width: 440px; }
+    .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; margin-left: 20px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 30px; cursor: pointer; transition: 0.2s; }
+    .slider::before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: var(--text-muted); border-radius: 50%; transition: 0.2s; }
+    .switch input:checked + .slider { background: var(--accent-dim); border-color: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(20px); background: var(--accent); }
+
+    .status-list { display: flex; flex-direction: column; }
+    .status-item { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid var(--border); }
+    .status-item:first-child { border-top: none; }
+    .status-item-name { font-weight: 600; font-size: 0.87rem; flex-grow: 1; }
+    .status-item-detail { font-size: 0.76rem; color: var(--text-muted); font-family: var(--mono); }
+
+    .danger-zone { border: 1px solid var(--danger-dim); background: rgba(255,92,92,0.04); }
+    .danger-zone .panel-title { color: var(--danger); }
+    .danger-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-top: 1px solid var(--border); gap: 20px; }
+    .danger-row:first-child { border-top: none; }
+
+    /* ---------- Modal ---------- */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+    .modal-overlay.open { display: flex; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 26px; max-width: 380px; width: 100%; }
+    .modal-title { font-size: 1.05rem; font-weight: 800; margin: 0 0 10px 0; }
+    .modal-body { font-size: 0.87rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 22px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--surface); border: 1px solid var(--accent); color: var(--text-main); padding: 12px 20px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; opacity: 0; transition: 0.25s ease; z-index: 2000; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 900px) {
+        .sidebar { transform: translateX(-100%); }
+        .sidebar.open { transform: translateX(0); }
+        .main-col { margin-left: 0; }
+        .hamburger { display: block; }
+        .stat-grid { grid-template-columns: repeat(2, 1fr); }
+        .topbar-search { max-width: none; }
+        .status-chip span:last-child { display: none; }
+    }
+    @media (max-width: 560px) {
+        .stat-grid { grid-template-columns: 1fr; }
+        .content { padding: 18px; }
+        .topbar { padding: 12px 16px; }
+    }
+</style>
+</head>
+<body>
+
+<div class="admin-shell">
+    <aside class="sidebar" id="sidebar">
+        <div class="side-logo">LEARNEASE<span class="tag-admin">ADMIN CONTROL</span></div>
+        <nav class="side-nav">
+            <button class="nav-item active" data-view="overview" onclick="switchView('overview')"><span class="nav-icon">📊</span>Overview</button>
+            <button class="nav-item" data-view="users" onclick="switchView('users')"><span class="nav-icon">👤</span>Users &amp; Accounts</button>
+            <button class="nav-item" data-view="materials" onclick="switchView('materials')"><span class="nav-icon">📄</span>Study Materials<span class="nav-badge" id="pendingBadge">2</span></button>
+            <button class="nav-item" data-view="exams" onclick="switchView('exams')"><span class="nav-icon">🧮</span>Exam Bank</button>
+            <button class="nav-item" data-view="control" onclick="switchView('control')"><span class="nav-icon">🛠️</span>App Control</button>
+        </nav>
+        <div class="side-footer">
+            <div class="admin-mini-avatar">A</div>
+            <div>
+                <div class="side-admin-name">Admin</div>
+                <div class="side-admin-role">Super Admin</div>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main-col">
+        <header class="topbar">
+            <button class="hamburger" id="hamburgerBtn" onclick="toggleSidebar()">☰</button>
+            <div class="topbar-search">
+                <input type="text" id="globalSearch" placeholder="Search users, materials, questions...">
+            </div>
+            <div class="topbar-right">
+                <span class="status-chip"><span class="dot dot-ok"></span><span>All systems operational</span></span>
+                <a href="learnease-fixed.html" class="view-live-link">View live site ↗</a>
+            </div>
+        </header>
+
+        <main class="content">
+
+            <!-- OVERVIEW -->
+            <section id="view-overview" class="view active">
+                <div class="view-header">
+                    <h1 class="view-title">Overview</h1>
+                    <p class="view-subtitle">Snapshot of activity across LearnEase.</p>
+                </div>
+
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Users</div>
+                        <div class="stat-value" id="statUsers">0</div>
+                        <div class="stat-delta up">▲ 8.2% this week</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Active Today</div>
+                        <div class="stat-value" id="statActive">0</div>
+                        <div class="stat-delta up">▲ 3.4% vs yesterday</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Materials Uploaded</div>
+                        <div class="stat-value" id="statMaterials">0</div>
+                        <div class="stat-delta up">▲ 12 new this week</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Exam Questions Solved</div>
+                        <div class="stat-value" id="statQuestions">0</div>
+                        <div class="stat-delta down">▼ 2.1% vs last week</div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3 class="panel-title">Weekly activity (learner sessions)</h3>
+                    <div class="bar-chart" id="barChart"></div>
+                </div>
+
+                <div class="panel">
+                    <h3 class="panel-title">Needs attention</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <tbody id="attentionBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- USERS -->
+            <section id="view-users" class="view">
+                <div class="view-header">
+                    <h1 class="view-title">Users &amp; Accounts</h1>
+                    <p class="view-subtitle">Manage learner accounts, roles, and access.</p>
+                </div>
+
+                <div class="panel">
+                    <div class="toolbar">
+                        <div class="toolbar-search">
+                            <input type="text" id="userSearch" placeholder="Search by name or email..." oninput="renderUsers()">
+                        </div>
+                        <div class="filter-chip active" data-filter="all" onclick="setUserFilter('all', this)">All</div>
+                        <div class="filter-chip" data-filter="active" onclick="setUserFilter('active', this)">Active</div>
+                        <div class="filter-chip" data-filter="suspended" onclick="setUserFilter('suspended', this)">Suspended</div>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>Learner</th><th>Plan</th><th>Joined</th><th>Status</th><th></th></tr>
+                            </thead>
+                            <tbody id="usersBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MATERIALS -->
+            <section id="view-materials" class="view">
+                <div class="view-header">
+                    <h1 class="view-title">Study Materials</h1>
+                    <p class="view-subtitle">Review community uploads before they go live.</p>
+                </div>
+                <div class="panel">
+                    <div class="toolbar">
+                        <div class="filter-chip active" data-filter="all" onclick="setMaterialFilter('all', this)">All</div>
+                        <div class="filter-chip" data-filter="pending" onclick="setMaterialFilter('pending', this)">Pending review</div>
+                        <div class="filter-chip" data-filter="approved" onclick="setMaterialFilter('approved', this)">Approved</div>
+                        <div class="filter-chip" data-filter="rejected" onclick="setMaterialFilter('rejected', this)">Rejected</div>
+                    </div>
+                    <div class="material-grid" id="materialGrid"></div>
+                </div>
+            </section>
+
+            <!-- EXAM BANK -->
+            <section id="view-exams" class="view">
+                <div class="view-header">
+                    <h1 class="view-title">Exam Question Bank</h1>
+                    <p class="view-subtitle">Manage the question sets learners practice with.</p>
+                </div>
+                <div class="panel">
+                    <div class="toolbar">
+                        <div class="toolbar-search">
+                            <input type="text" id="examSearch" placeholder="Search subjects..." oninput="renderExams()">
+                        </div>
+                        <button class="btn btn-primary" style="margin-left:auto" onclick="openAddSetModal()">+ Add question set</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr><th>Subject</th><th>Questions</th><th>Difficulty</th><th>Last updated</th><th></th></tr>
+                            </thead>
+                            <tbody id="examsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- APP CONTROL -->
+            <section id="view-control" class="view">
+                <div class="view-header">
+                    <h1 class="view-title">App Control</h1>
+                    <p class="view-subtitle">System-wide switches and platform health.</p>
+                </div>
+
+                <div class="panel">
+                    <h3 class="panel-title">Feature flags</h3>
+                    <div class="toggle-row">
+                        <div>
+                            <div class="toggle-info-title">Maintenance mode</div>
+                            <div class="toggle-info-desc">Learners see a maintenance screen instead of the app. Use during major updates.</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="toggleMaintenance" onchange="handleToggle('Maintenance mode', this)"><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                        <div>
+                            <div class="toggle-info-title">Allow new sign-ups</div>
+                            <div class="toggle-info-desc">Turn off to temporarily pause new account registration.</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="toggleSignups" checked onchange="handleToggle('New sign-ups', this)"><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                        <div>
+                            <div class="toggle-info-title">Micro AI Tutor</div>
+                            <div class="toggle-info-desc">Enables the in-app AI assistant for all learners.</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="toggleAI" checked onchange="handleToggle('Micro AI Tutor', this)"><span class="slider"></span></label>
+                    </div>
+                    <div class="toggle-row">
+                        <div>
+                            <div class="toggle-info-title">Community uploads</div>
+                            <div class="toggle-info-desc">Allow learners to upload their own study materials for review.</div>
+                        </div>
+                        <label class="switch"><input type="checkbox" id="toggleUploads" checked onchange="handleToggle('Community uploads', this)"><span class="slider"></span></label>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3 class="panel-title">System status</h3>
+                    <div class="status-list">
+                        <div class="status-item"><span class="dot dot-ok"></span><span class="status-item-name">API</span><span class="status-item-detail">142ms avg</span></div>
+                        <div class="status-item"><span class="dot dot-ok"></span><span class="status-item-name">Database</span><span class="status-item-detail">99.98% uptime</span></div>
+                        <div class="status-item"><span class="dot dot-warn"></span><span class="status-item-name">AI Model</span><span class="status-item-detail">elevated latency</span></div>
+                        <div class="status-item"><span class="dot dot-ok"></span><span class="status-item-name">File storage</span><span class="status-item-detail">61% capacity</span></div>
+                    </div>
+                </div>
+
+                <div class="panel danger-zone">
+                    <h3 class="panel-title">Danger zone</h3>
+                    <div class="danger-row">
+                        <div>
+                            <div class="toggle-info-title">Clear cached content</div>
+                            <div class="toggle-info-desc">Forces every learner's app to reload the latest materials and settings.</div>
+                        </div>
+                        <button class="btn btn-danger" onclick="confirmAction('Clear cached content?', 'All learners will reload fresh data on their next request.', () => showToast('Cache cleared'))">Clear cache</button>
+                    </div>
+                    <div class="danger-row">
+                        <div>
+                            <div class="toggle-info-title">Reset demo data</div>
+                            <div class="toggle-info-desc">Restores users, materials, and exam sets in this panel to their defaults.</div>
+                        </div>
+                        <button class="btn btn-danger" onclick="confirmAction('Reset all demo data?', 'This will discard any changes made in this admin panel.', resetDemoData)">Reset data</button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal-box">
+        <h3 class="modal-title" id="modalTitle">Are you sure?</h3>
+        <p class="modal-body" id="modalBody">This action cannot be undone.</p>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+            <button class="btn btn-danger" id="modalConfirmBtn">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    /* ============ Mock data ============
+       In-memory only (no localStorage/sessionStorage), matching the
+       constraints of the live app. In production this would come from
+       a real backend/admin API. */
+
+    let users = [
+        { id: 1, name: 'Ada Obi', email: 'ada.obi@example.com', plan: 'Pro', joined: 'Jun 2, 2026', status: 'active' },
+        { id: 2, name: 'Femi Coker', email: 'femi.coker@example.com', plan: 'Free', joined: 'May 14, 2026', status: 'active' },
+        { id: 3, name: 'Zara Musa', email: 'zara.musa@example.com', plan: 'Free', joined: 'Jul 1, 2026', status: 'suspended' },
+        { id: 4, name: 'Tunde Bello', email: 'tunde.bello@example.com', plan: 'Pro', joined: 'Mar 22, 2026', status: 'active' },
+        { id: 5, name: 'Ngozi Eze', email: 'ngozi.eze@example.com', plan: 'Free', joined: 'Jul 15, 2026', status: 'active' }
+    ];
+
+    let materials = [
+        { id: 1, name: 'Organic Chemistry - Reactions.pdf', uploader: 'Ada Obi', type: '📄', status: 'pending' },
+        { id: 2, name: 'Calculus II Summary Notes', uploader: 'Tunde Bello', type: '📝', status: 'pending' },
+        { id: 3, name: 'Nigerian History - Colonial Era', uploader: 'Femi Coker', type: '📚', status: 'approved' },
+        { id: 4, name: 'Physics Formula Sheet', uploader: 'Ngozi Eze', type: '📐', status: 'approved' },
+        { id: 5, name: 'Randon Meme Upload.jpg', uploader: 'Guest_2291', type: '🖼️', status: 'rejected' }
+    ];
+
+    let exams = [
+        { id: 1, subject: 'Mathematics - Algebra', count: 240, difficulty: 'Mixed', updated: 'Jul 18, 2026' },
+        { id: 2, subject: 'Biology - Genetics', count: 96, difficulty: 'Intermediate', updated: 'Jul 12, 2026' },
+        { id: 3, subject: 'English Language', count: 310, difficulty: 'Mixed', updated: 'Jun 30, 2026' },
+        { id: 4, subject: 'Chemistry - Organic', count: 128, difficulty: 'Advanced', updated: 'Jul 5, 2026' }
+    ];
+
+    let userFilter = 'all';
+    let materialFilter = 'all';
+    const weeklyActivity = [
+        { label: 'Mon', value: 62 }, { label: 'Tue', value: 78 }, { label: 'Wed', value: 55 },
+        { label: 'Thu', value: 91 }, { label: 'Fri', value: 84 }, { label: 'Sat', value: 40 }, { label: 'Sun', value: 33 }
+    ];
+
+    /* ============ View switching ============ */
+    function switchView(name) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById('view-' + name).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+        if (window.innerWidth <= 900) toggleSidebar(false);
+    }
+
+    function toggleSidebar(force) {
+        const sb = document.getElementById('sidebar');
+        if (typeof force === 'boolean') { sb.classList.toggle('open', force); }
+        else { sb.classList.toggle('open'); }
+    }
+
+    /* ============ Toast + modal helpers ============ */
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function confirmAction(title, body, onConfirm) {
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalBody').textContent = body;
+        const btn = document.getElementById('modalConfirmBtn');
+        const newBtn = btn.cloneNode(true); // strip old listeners
+        btn.parentNode.replaceChild(newBtn, btn);
+        newBtn.addEventListener('click', () => { onConfirm(); closeModal(); });
+        document.getElementById('modalOverlay').classList.add('open');
+    }
+    function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+
+    /* ============ Overview ============ */
+    function animateCount(el, target) {
+        let start = 0;
+        const duration = 700;
+        const startTime = performance.now();
+        function step(now) {
+            const progress = Math.min((now - startTime) / duration, 1);
+            el.textContent = Math.round(start + (target - start) * progress).toLocaleString();
+            if (progress < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+    }
+
+    function renderOverview() {
+        animateCount(document.getElementById('statUsers'), users.length * 214);
+        animateCount(document.getElementById('statActive'), Math.round(users.length * 214 * 0.31));
+        animateCount(document.getElementById('statMaterials'), materials.length * 37);
+        animateCount(document.getElementById('statQuestions'), exams.reduce((a, e) => a + e.count, 0) * 12);
+
+        const chart = document.getElementById('barChart');
+        const max = Math.max(...weeklyActivity.map(d => d.value));
+        chart.innerHTML = weeklyActivity.map(d => `
+            <div class="bar-col">
+                <div class="bar-fill" style="height:${(d.value / max * 100)}%"></div>
+                <div class="bar-label">${d.label}</div>
+            </div>
+        `).join('');
+
+        const pending = materials.filter(m => m.status === 'pending');
+        const suspended = users.filter(u => u.status === 'suspended');
+        const attentionBody = document.getElementById('attentionBody');
+        const rows = [];
+        if (pending.length) rows.push(`<tr><td>📄 ${pending.length} materials awaiting review</td><td class="mono-cell" style="text-align:right"><button class="btn btn-ghost btn-sm" onclick="switchView('materials')">Review</button></td></tr>`);
+        if (suspended.length) rows.push(`<tr><td>👤 ${suspended.length} suspended account${suspended.length > 1 ? 's' : ''}</td><td class="mono-cell" style="text-align:right"><button class="btn btn-ghost btn-sm" onclick="switchView('users')">View</button></td></tr>`);
+        attentionBody.innerHTML = rows.length ? rows.join('') : `<tr class="empty-row"><td>Nothing needs attention right now.</td></tr>`;
+
+        document.getElementById('pendingBadge').textContent = pending.length;
+        document.getElementById('pendingBadge').style.display = pending.length ? 'inline-flex' : 'none';
+    }
+
+    /* ============ Users ============ */
+    function setUserFilter(f, el) {
+        userFilter = f;
+        document.querySelectorAll('#view-users .filter-chip').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+        renderUsers();
+    }
+
+    function renderUsers() {
+        const q = document.getElementById('userSearch').value.trim().toLowerCase();
+        const body = document.getElementById('usersBody');
+        const filtered = users.filter(u => {
+            const matchesFilter = userFilter === 'all' || u.status === userFilter;
+            const matchesQuery = !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
+            return matchesFilter && matchesQuery;
+        });
+
+        if (!filtered.length) {
+            body.innerHTML = `<tr class="empty-row"><td colspan="5">No learners match this search.</td></tr>`;
+            return;
+        }
+
+        body.innerHTML = filtered.map(u => `
+            <tr>
+                <td>
+                    <div class="cell-name">${u.name}</div>
+                    <div class="cell-sub">${u.email}</div>
+                </td>
+                <td>${u.plan}</td>
+                <td class="mono-cell">${u.joined}</td>
+                <td>${u.status === 'active' ? '<span class="pill pill-ok">Active</span>' : '<span class="pill pill-bad">Suspended</span>'}</td>
+                <td>
+                    <div class="row-actions">
+                        <button class="btn btn-ghost btn-sm" onclick="toggleUserStatus(${u.id})">${u.status === 'active' ? 'Suspend' : 'Reactivate'}</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">Delete</button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function toggleUserStatus(id) {
+        const u = users.find(x => x.id === id);
+        if (!u) return;
+        u.status = u.status === 'active' ? 'suspended' : 'active';
+        renderUsers();
+        renderOverview();
+        showToast(`${u.name} ${u.status === 'active' ? 'reactivated' : 'suspended'}`);
+    }
+
+    function deleteUser(id) {
+        const u = users.find(x => x.id === id);
+        if (!u) return;
+        confirmAction(`Delete ${u.name}?`, 'Their account and progress history will be permanently removed.', () => {
+            users = users.filter(x => x.id !== id);
+            renderUsers();
+            renderOverview();
+            showToast(`${u.name} deleted`);
+        });
+    }
+
+    /* ============ Materials ============ */
+    function setMaterialFilter(f, el) {
+        materialFilter = f;
+        document.querySelectorAll('#view-materials .filter-chip').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+        renderMaterials();
+    }
+
+    function renderMaterials() {
+        const grid = document.getElementById('materialGrid');
+        const filtered = materials.filter(m => materialFilter === 'all' || m.status === materialFilter);
+
+        if (!filtered.length) {
+            grid.innerHTML = `<div class="cell-sub">Nothing here yet.</div>`;
+            return;
+        }
+
+        const pillMap = { pending: 'pill-warn', approved: 'pill-ok', rejected: 'pill-bad' };
+        const labelMap = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' };
+
+        grid.innerHTML = filtered.map(m => `
+            <div class="material-card">
+                <div class="material-top">
+                    <div class="material-icon">${m.type}</div>
+                    <span class="pill ${pillMap[m.status]}">${labelMap[m.status]}</span>
+                </div>
+                <div class="material-name">${m.name}</div>
+                <div class="material-meta">Uploaded by ${m.uploader}</div>
+                <div class="material-actions">
+                    ${m.status !== 'approved' ? `<button class="btn btn-primary btn-sm" onclick="setMaterialStatus(${m.id}, 'approved')">Approve</button>` : ''}
+                    ${m.status !== 'rejected' ? `<button class="btn btn-danger btn-sm" onclick="setMaterialStatus(${m.id}, 'rejected')">Reject</button>` : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function setMaterialStatus(id, status) {
+        const m = materials.find(x => x.id === id);
+        if (!m) return;
+        m.status = status;
+        renderMaterials();
+        renderOverview();
+        showToast(`"${m.name}" ${status}`);
+    }
+
+    /* ============ Exams ============ */
+    function renderExams() {
+        const q = document.getElementById('examSearch').value.trim().toLowerCase();
+        const body = document.getElementById('examsBody');
+        const filtered = exams.filter(e => !q || e.subject.toLowerCase().includes(q));
+
+        if (!filtered.length) {
+            body.innerHTML = `<tr class="empty-row"><td colspan="5">No question sets match this search.</td></tr>`;
+            return;
+        }
+
+        body.innerHTML = filtered.map(e => `
+            <tr>
+                <td class="cell-name">${e.subject}</td>
+                <td class="mono-cell">${e.count}</td>
+                <td><span class="pill pill-muted">${e.difficulty}</span></td>
+                <td class="mono-cell">${e.updated}</td>
+                <td>
+                    <div class="row-actions">
+                        <button class="btn btn-ghost btn-sm" onclick="showToast('Editing ' + '${e.subject}'.replace(/'/g, ''))">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteExamSet(${e.id})">Delete</button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function deleteExamSet(id) {
+        const e = exams.find(x => x.id === id);
+        if (!e) return;
+        confirmAction(`Delete "${e.subject}"?`, `${e.count} questions in this set will be permanently removed.`, () => {
+            exams = exams.filter(x => x.id !== id);
+            renderExams();
+            showToast('Question set deleted');
+        });
+    }
+
+    function openAddSetModal() {
+        showToast('Add question set flow coming soon');
+    }
+
+    /* ============ Control ============ */
+    function handleToggle(label, input) {
+        showToast(`${label} ${input.checked ? 'enabled' : 'disabled'}`);
+    }
+
+    function resetDemoData() {
+        location.reload();
+    }
+
+    /* ============ Global search (routes to the right view) ============ */
+    document.getElementById('globalSearch').addEventListener('input', (e) => {
+        const q = e.target.value.trim();
+        if (!q) return;
+    });
+
+    /* ============ Init ============ */
+    renderOverview();
+    renderUsers();
+    renderMaterials();
+    renderExams();
+</script>
+</body>
+</html>
